@@ -13,7 +13,17 @@
       font-family: system-ui, sans-serif;
       line-height: 1.5;
     }
-    main { max-width: 960px; margin: auto; padding: 32px 20px; }
+    .fondo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: .4;
+    }
+    main { position: relative; max-width: 960px; margin: auto; padding: 32px 20px; }
+    h1 { line-height: 1.15; }
+    .navegacion { margin-top: 18px; }
     .cabecera {
       position: relative;
       overflow: hidden;
@@ -93,10 +103,34 @@
   </style>
 </head>
 <body>
+  <svg class="fondo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="rejilla" width="48" height="48" patternUnits="userSpaceOnUse">
+        <path d="M48 0H0V48" fill="none" stroke="#234967" stroke-width="1"/>
+      </pattern>
+      <radialGradient id="resplandor">
+        <stop offset="0" stop-color="#1b6283" stop-opacity=".65"/>
+        <stop offset="1" stop-color="#0b1221" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1200" height="800" fill="url(#rejilla)"/>
+    <circle cx="1050" cy="150" r="280" fill="url(#resplandor)"/>
+    <g fill="none" stroke="#2687aa" stroke-width="2">
+      <path d="M0 180h80l48 48h95M0 212h60l48 48h80M1200 520h-90l-45 45h-90M1200 552h-72l-45 45h-75"/>
+      <circle cx="1050" cy="150" r="75"/>
+      <ellipse cx="1050" cy="150" rx="34" ry="75"/>
+      <ellipse cx="1050" cy="150" rx="75" ry="25"/>
+      <ellipse cx="1050" cy="150" rx="110" ry="21" transform="rotate(-20 1050 150)" stroke="#8676dc"/>
+    </g>
+  </svg>
   <main>
+    <div id="vista-sistema">
     <header class="cabecera">
       <h1>Sistema del Futuro</h1>
       <p>Panel de herramientas y registros tecnológicos.</p>
+      <nav class="navegacion" aria-label="Secciones">
+        <button id="abrir-noticias" type="button">Noticias</button>
+      </nav>
       <div class="ilustraciones" aria-hidden="true">
         <svg viewBox="0 0 120 94" fill="none" xmlns="http://www.w3.org/2000/svg">
           <g stroke="#58d9ef" stroke-width="1.5">
@@ -140,6 +174,25 @@
         </table>
       </div>
     </section>
+    </div>
+    <section id="vista-noticias" hidden aria-labelledby="titulo-noticias">
+      <header class="cabecera">
+        <h1 id="titulo-noticias">Noticias del Futuro</h1>
+        <nav class="navegacion" aria-label="Secciones">
+          <button id="volver" type="button">Volver al sistema</button>
+        </nav>
+      </header>
+      <section class="panel" aria-labelledby="titulo-lista-noticias">
+        <h2 id="titulo-lista-noticias">Noticias disponibles</h2>
+        <p id="estado-noticias" class="mensaje" role="status" aria-live="polite">Listado...</p>
+        <div class="tabla">
+          <table id="tabla-noticias" hidden>
+            <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th></tr></thead>
+            <tbody id="registros-noticias"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -151,6 +204,12 @@
     const titulo = document.getElementById('titulo-formulario');
     const cancelar = document.getElementById('cancelar');
     const resultado = document.getElementById('resultado');
+    const vistaSistema = document.getElementById('vista-sistema');
+    const vistaNoticias = document.getElementById('vista-noticias');
+    const estadoNoticias = document.getElementById('estado-noticias');
+    const tablaNoticias = document.getElementById('tabla-noticias');
+    const registrosNoticias = document.getElementById('registros-noticias');
+    const esNoticias = new URL(window.location.href).searchParams.get('pagina') === 'noticias';
     let conexion;
     let idEnEdicion = null;
     let ocupado = false;
@@ -178,7 +237,7 @@
 
     function cambiarOcupado(valor) {
       ocupado = valor;
-      for (const control of document.querySelectorAll('button, input')) {
+      for (const control of document.querySelectorAll('button:not(#volver), input')) {
         control.disabled = valor;
       }
     }
@@ -257,6 +316,51 @@
       }
     }
 
+    async function listarNoticias() {
+      mensaje(estadoNoticias, 'Listado...');
+      try {
+        const fragmento = document.createDocumentFragment();
+        let desde = 0;
+        const tamano = 500;
+        while (true) {
+          const respuesta = await conexion.from('noticias')
+            .select('id, nombre', { count: 'exact' })
+            .order('nombre', { ascending: true })
+            .order('id', { ascending: true })
+            .range(desde, desde + tamano - 1);
+          if (respuesta.error) {
+            mensaje(estadoNoticias, errorTecnico('consultar noticias', respuesta.error, respuesta.status), 'error');
+            return;
+          }
+          const datos = respuesta.data || [];
+          if (datos.length === 0) break;
+          for (const noticia of datos) {
+            const fila = document.createElement('tr');
+            for (const valor of [noticia.id, noticia.nombre]) {
+              const celda = document.createElement('td');
+              celda.textContent = valor ?? '';
+              fila.appendChild(celda);
+            }
+            fragmento.appendChild(fila);
+          }
+          desde += datos.length;
+          if (respuesta.count !== null && desde >= respuesta.count) break;
+        }
+        registrosNoticias.replaceChildren(fragmento);
+        tablaNoticias.hidden = desde === 0;
+        mensaje(estadoNoticias, desde === 0 ? 'No hay data' : '');
+      } catch (error) {
+        mensaje(estadoNoticias, errorTecnico('consultar noticias', error), 'error');
+      }
+    }
+
+    function navegarANoticias(abrir) {
+      const direccion = new URL(window.location.href);
+      if (abrir) direccion.searchParams.set('pagina', 'noticias');
+      else direccion.searchParams.delete('pagina');
+      window.location.assign(direccion.href);
+    }
+
     async function guardar(evento) {
       evento.preventDefault();
       if (ocupado || !conexion) return;
@@ -316,16 +420,23 @@
     }
 
     formulario.addEventListener('submit', guardar);
+    document.getElementById('abrir-noticias').addEventListener('click', () => navegarANoticias(true));
+    document.getElementById('volver').addEventListener('click', () => navegarANoticias(false));
     cancelar.addEventListener('click', () => {
       limpiarFormulario();
       mensaje(resultado, 'Edición cancelada.');
     });
 
     async function iniciar() {
+      vistaSistema.hidden = esNoticias;
+      vistaNoticias.hidden = !esNoticias;
+      if (esNoticias) document.title = 'Noticias del Futuro';
+      const panelEstado = esNoticias ? estadoNoticias : estado;
       try {
         if (!globalThis.supabase?.createClient) {
-          mensaje(estado, 'Error técnico: no se pudo cargar la biblioteca de Supabase desde el CDN.', 'error');
+          mensaje(panelEstado, 'Error técnico: no se pudo cargar la biblioteca de Supabase desde el CDN.', 'error');
           cambiarOcupado(true);
+          document.getElementById('abrir-noticias').disabled = false;
           return;
         }
         conexion = supabase.createClient(
@@ -333,11 +444,13 @@
           'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
         );
         cambiarOcupado(true);
-        await listarFuturo();
+        if (esNoticias) await listarNoticias();
+        else await listarFuturo();
         cambiarOcupado(false);
       } catch (error) {
-        mensaje(estado, errorTecnico('iniciar la conexión', error), 'error');
+        mensaje(panelEstado, errorTecnico('iniciar la conexión', error), 'error');
         cambiarOcupado(true);
+        document.getElementById('abrir-noticias').disabled = false;
       }
     }
     iniciar();
