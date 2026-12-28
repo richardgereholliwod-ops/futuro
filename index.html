@@ -45,8 +45,34 @@
       background: #121e31;
     }
     h2 { margin: 0 0 12px; font-size: 1.4rem; }
-    #estado { color: #b7cce2; overflow-wrap: anywhere; }
-    #estado.error { color: #ffb7b7; }
+    .mensaje { color: #b7cce2; overflow-wrap: anywhere; }
+    .mensaje.error { color: #ffb7b7; }
+    .mensaje.exito { color: #9ce8bd; }
+    form { display: grid; gap: 10px; }
+    label { font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 12px;
+      color: #e6edf8;
+      background: #0b1627;
+      border: 1px solid #405976;
+      border-radius: 8px;
+      font: inherit;
+    }
+    button {
+      padding: 9px 14px;
+      border: 1px solid #426485;
+      border-radius: 8px;
+      background: #213b57;
+      color: #e6edf8;
+      font: inherit;
+      cursor: pointer;
+    }
+    button[type="submit"] { background: #12617a; border-color: #2795ac; }
+    button.eliminar { background: #4d2635; border-color: #874556; }
+    button:disabled { opacity: .6; cursor: wait; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #58d9ef; outline-offset: 2px; }
+    .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
     .tabla { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td {
@@ -92,12 +118,24 @@
         </svg>
       </div>
     </header>
+    <section class="panel" aria-labelledby="titulo-formulario">
+      <h2 id="titulo-formulario">Nuevo futuro</h2>
+      <form id="formulario">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" required autocomplete="off">
+        <div class="acciones">
+          <button id="guardar" type="submit">Guardar</button>
+          <button id="cancelar" type="button" hidden>Cancelar edición</button>
+        </div>
+      </form>
+      <p id="resultado" class="mensaje" role="status" aria-live="polite"></p>
+    </section>
     <section class="panel" aria-labelledby="titulo-lista">
       <h2 id="titulo-lista">Registros disponibles</h2>
-      <p id="estado" role="status" aria-live="polite">Listado...</p>
+      <p id="estado" class="mensaje" role="status" aria-live="polite">Listado...</p>
       <div class="tabla">
         <table id="tabla" hidden>
-          <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th></tr></thead>
+          <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Acciones</th></tr></thead>
           <tbody id="registros"></tbody>
         </table>
       </div>
@@ -108,59 +146,201 @@
     const estado = document.getElementById('estado');
     const tabla = document.getElementById('tabla');
     const registros = document.getElementById('registros');
+    const formulario = document.getElementById('formulario');
+    const nombre = document.getElementById('nombre');
+    const titulo = document.getElementById('titulo-formulario');
+    const cancelar = document.getElementById('cancelar');
+    const resultado = document.getElementById('resultado');
+    let conexion;
+    let idEnEdicion = null;
+    let ocupado = false;
+
+    function mensaje(elemento, texto, tipo = '') {
+      elemento.className = 'mensaje' + (tipo ? ' ' + tipo : '');
+      elemento.textContent = texto;
+    }
+
+    function errorTecnico(accion, error, estadoHttp) {
+      const codigo = error?.code || estadoHttp;
+      const motivos = {
+        '23505': 'El registro ya existe o hay un valor duplicado.',
+        '23502': 'Falta un dato obligatorio.',
+        '23503': 'Existe una relación con otros registros.',
+        '42501': 'Supabase rechazó la operación solicitada.',
+        '42P01': 'La tabla solicitada no está disponible.'
+      };
+      const motivo = motivos[codigo] || (codigo
+        ? 'Supabase no pudo completar la solicitud.'
+        : 'No se pudo completar la conexión con Supabase.');
+      return 'Error técnico al ' + accion + '. ' + motivo +
+        (codigo ? ' Código: ' + codigo + '.' : '');
+    }
+
+    function cambiarOcupado(valor) {
+      ocupado = valor;
+      for (const control of document.querySelectorAll('button, input')) {
+        control.disabled = valor;
+      }
+    }
+
+    function limpiarFormulario() {
+      idEnEdicion = null;
+      formulario.reset();
+      titulo.textContent = 'Nuevo futuro';
+      cancelar.hidden = true;
+    }
+
+    function editar(registro) {
+      if (ocupado) return;
+      idEnEdicion = registro.id;
+      nombre.value = registro.nombre ?? '';
+      titulo.textContent = 'Editar futuro';
+      cancelar.hidden = false;
+      mensaje(resultado, '');
+      nombre.focus();
+    }
+
+    function crearFila(registro) {
+      const fila = document.createElement('tr');
+      for (const valor of [registro.id, registro.nombre]) {
+        const celda = document.createElement('td');
+        celda.textContent = valor ?? '';
+        fila.appendChild(celda);
+      }
+      const celdaAcciones = document.createElement('td');
+      const acciones = document.createElement('div');
+      acciones.className = 'acciones';
+      const botonEditar = document.createElement('button');
+      botonEditar.type = 'button';
+      botonEditar.textContent = 'Editar';
+      botonEditar.addEventListener('click', () => editar(registro));
+      const botonEliminar = document.createElement('button');
+      botonEliminar.type = 'button';
+      botonEliminar.className = 'eliminar';
+      botonEliminar.textContent = 'Eliminar';
+      botonEliminar.addEventListener('click', () => eliminar(registro.id));
+      acciones.append(botonEditar, botonEliminar);
+      celdaAcciones.appendChild(acciones);
+      fila.appendChild(celdaAcciones);
+      return fila;
+    }
 
     async function listarFuturo() {
+      mensaje(estado, 'Listado...');
       try {
-        if (!globalThis.supabase?.createClient) {
-          estado.className = 'error';
-          estado.textContent = 'Error técnico: no se pudo cargar la biblioteca de Supabase desde el CDN.';
-          return;
-        }
-        const conexion = supabase.createClient(
-          'https://xobtqnissudifwaobmuy.supabase.co',
-          'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
-        );
         const fragmento = document.createDocumentFragment();
         let desde = 0;
         const tamano = 500;
         while (true) {
           const respuesta = await conexion.from('futuro')
-            .select('id, nombre')
+            .select('id, nombre', { count: 'exact' })
             .order('nombre', { ascending: true })
             .order('id', { ascending: true })
             .range(desde, desde + tamano - 1);
           if (respuesta.error) {
-            estado.className = 'error';
-            const codigo = respuesta.error.code || respuesta.status || 'sin código';
-            estado.textContent = 'Error técnico al consultar futuro en Supabase. Código: ' + codigo + '.';
-            return;
+            mensaje(estado, errorTecnico('consultar futuro', respuesta.error, respuesta.status), 'error');
+            return false;
           }
           const datos = respuesta.data || [];
           if (datos.length === 0) break;
-          for (const registro of datos) {
-            const fila = document.createElement('tr');
-            for (const valor of [registro.id, registro.nombre]) {
-              const celda = document.createElement('td');
-              celda.textContent = valor ?? '';
-              fila.appendChild(celda);
-            }
-            fragmento.appendChild(fila);
-          }
+          for (const registro of datos) fragmento.appendChild(crearFila(registro));
           desde += datos.length;
+          if (respuesta.count !== null && desde >= respuesta.count) break;
         }
-        if (desde === 0) {
-          estado.textContent = 'No hay data';
-          return;
-        }
-        registros.appendChild(fragmento);
-        tabla.hidden = false;
-        estado.textContent = '';
+        registros.replaceChildren(fragmento);
+        tabla.hidden = desde === 0;
+        mensaje(estado, desde === 0 ? 'No hay data' : '');
+        return true;
       } catch (error) {
-        estado.className = 'error';
-        estado.textContent = 'Error técnico: no se pudo completar la conexión con Supabase. Revise la conexión a internet e intente de nuevo.';
+        mensaje(estado, errorTecnico('consultar futuro', error), 'error');
+        return false;
       }
     }
-    listarFuturo();
+
+    async function guardar(evento) {
+      evento.preventDefault();
+      if (ocupado || !conexion) return;
+      const valor = nombre.value.trim();
+      if (!valor) {
+        mensaje(resultado, 'El nombre es obligatorio.', 'error');
+        nombre.focus();
+        return;
+      }
+      const editando = idEnEdicion !== null;
+      const accion = editando ? 'actualizar futuro' : 'guardar futuro';
+      cambiarOcupado(true);
+      mensaje(resultado, 'Guardando...');
+      try {
+        const consulta = editando
+          ? conexion.from('futuro').update({ nombre: valor }).eq('id', idEnEdicion)
+          : conexion.from('futuro').insert({ nombre: valor });
+        const respuesta = await consulta.select('id');
+        if (respuesta.error) {
+          mensaje(resultado, errorTecnico(accion, respuesta.error, respuesta.status), 'error');
+        } else if (!respuesta.data?.length) {
+          mensaje(resultado, 'No se modificó ningún registro. Actualice el listado e intente de nuevo.', 'error');
+        } else {
+          limpiarFormulario();
+          mensaje(resultado, editando ? 'Registro actualizado correctamente.' : 'Registro guardado correctamente.', 'exito');
+        }
+        await listarFuturo();
+      } catch (error) {
+        mensaje(resultado, errorTecnico(accion, error), 'error');
+        await listarFuturo();
+      } finally {
+        cambiarOcupado(false);
+      }
+    }
+
+    async function eliminar(id) {
+      if (ocupado || !conexion || !confirm('¿Desea eliminar este registro?')) return;
+      cambiarOcupado(true);
+      mensaje(resultado, 'Eliminando...');
+      try {
+        const respuesta = await conexion.from('futuro').delete().eq('id', id).select('id');
+        if (respuesta.error) {
+          mensaje(resultado, errorTecnico('eliminar futuro', respuesta.error, respuesta.status), 'error');
+        } else if (!respuesta.data?.length) {
+          mensaje(resultado, 'No se eliminó ningún registro. Actualice el listado e intente de nuevo.', 'error');
+        } else {
+          if (idEnEdicion === id) limpiarFormulario();
+          mensaje(resultado, 'Registro eliminado correctamente.', 'exito');
+        }
+        await listarFuturo();
+      } catch (error) {
+        mensaje(resultado, errorTecnico('eliminar futuro', error), 'error');
+        await listarFuturo();
+      } finally {
+        cambiarOcupado(false);
+      }
+    }
+
+    formulario.addEventListener('submit', guardar);
+    cancelar.addEventListener('click', () => {
+      limpiarFormulario();
+      mensaje(resultado, 'Edición cancelada.');
+    });
+
+    async function iniciar() {
+      try {
+        if (!globalThis.supabase?.createClient) {
+          mensaje(estado, 'Error técnico: no se pudo cargar la biblioteca de Supabase desde el CDN.', 'error');
+          cambiarOcupado(true);
+          return;
+        }
+        conexion = supabase.createClient(
+          'https://xobtqnissudifwaobmuy.supabase.co',
+          'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
+        );
+        cambiarOcupado(true);
+        await listarFuturo();
+        cambiarOcupado(false);
+      } catch (error) {
+        mensaje(estado, errorTecnico('iniciar la conexión', error), 'error');
+        cambiarOcupado(true);
+      }
+    }
+    iniciar();
   </script>
 </body>
 </html>
