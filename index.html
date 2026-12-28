@@ -2,104 +2,165 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema de Clientes</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema del Futuro</title>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; background: #f3f5f8; color: #182433; }
     * { box-sizing: border-box; }
-    main { max-width: 800px; margin: 48px auto; padding: 24px; background: white; border-radius: 12px; }
-    h1 { margin-top: 0; }
+    body {
+      margin: 0;
+      background: #0b1221;
+      color: #e6edf8;
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    main { max-width: 960px; margin: auto; padding: 32px 20px; }
+    .cabecera {
+      position: relative;
+      overflow: hidden;
+      padding: 34px;
+      border: 1px solid #294660;
+      border-radius: 20px;
+      background: linear-gradient(125deg, #14263e, #101b30 65%, #12334a);
+    }
+    .cabecera h1 {
+      position: relative;
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      line-height: 1.15;
+    }
+    .cabecera p { position: relative; color: #a7c6e1; margin: 12px 0 0; }
+    .ilustraciones {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 20px;
+      margin-top: 16px;
+    }
+    .ilustraciones svg { width: 115px; height: 90px; }
+    .panel {
+      margin-top: 24px;
+      padding: 24px;
+      border: 1px solid #29405a;
+      border-radius: 16px;
+      background: #121e31;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.4rem; }
+    #estado { color: #b7cce2; overflow-wrap: anywhere; }
+    #estado.error { color: #ffb7b7; }
+    .tabla { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 12px; border-bottom: 1px solid #d9dfe6; overflow-wrap: anywhere; }
-    th { background: #eaf0f6; }
-    .tabla-contenedor { overflow-x: auto; }
-    td:first-child, td:last-child { white-space: nowrap; }
-    tbody tr:nth-child(even) { background: #f7f9fc; }
-    #estado { color: #43546a; }
-    #detalle { white-space: pre-wrap; overflow-wrap: anywhere; color: #8b2635; }
-    @media (max-width: 800px) {
-      main { margin: 12px; padding: 16px; }
-      th, td { padding: 8px; font-size: 0.95rem; }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #30445e;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    th { background: #1c3048; color: #bce9ff; }
+    tbody tr:nth-child(even) { background: #17263b; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      main { padding: 16px 12px; }
+      .cabecera, .panel { padding: 18px; }
+      .ilustraciones svg { width: 85px; height: 68px; }
+      th, td { padding: 9px; }
     }
   </style>
 </head>
 <body>
   <main>
-    <h1>Sistema de Clientes</h1>
-    <p id="estado" role="status" aria-live="polite">Listado...</p>
-    <pre id="detalle" hidden></pre>
-    <div class="tabla-contenedor">
-      <table id="tabla" hidden>
-        <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">RUC</th></tr></thead>
-        <tbody id="clientes"></tbody>
-      </table>
-    </div>
+    <header class="cabecera">
+      <h1>Sistema del Futuro</h1>
+      <p>Panel de herramientas y registros tecnológicos.</p>
+      <div class="ilustraciones" aria-hidden="true">
+        <svg viewBox="0 0 120 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#58d9ef" stroke-width="1.5">
+            <circle cx="60" cy="47" r="34"/>
+            <ellipse cx="60" cy="47" rx="16" ry="34"/>
+            <ellipse cx="60" cy="47" rx="34" ry="13"/>
+            <path d="M26 47h68M60 13v68"/>
+            <ellipse cx="60" cy="47" rx="55" ry="12" transform="rotate(-20 60 47)" stroke="#a698ff"/>
+          </g>
+          <circle cx="105" cy="29" r="3" fill="#b7aaff"/>
+        </svg>
+        <svg viewBox="0 0 120 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="#58d9ef" stroke-width="2" stroke-linecap="round">
+            <rect x="32" y="19" width="56" height="56" rx="8"/>
+            <rect x="43" y="30" width="34" height="34" rx="4" stroke="#a698ff"/>
+            <path d="M43 19V9m12 10V9m12 10V9m12 10V9M43 75v10m12-10v10m12-10v10m12-10v10M32 31H20m12 12H20m12 12H20m12 12H20M88 31h12M88 43h12M88 55h12M88 67h12"/>
+            <path d="m50 49 7-10 6 15 7-10" stroke="#a698ff"/>
+          </g>
+        </svg>
+      </div>
+    </header>
+    <section class="panel" aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista">Registros disponibles</h2>
+      <p id="estado" role="status" aria-live="polite">Listado...</p>
+      <div class="tabla">
+        <table id="tabla" hidden>
+          <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th></tr></thead>
+          <tbody id="registros"></tbody>
+        </table>
+      </div>
+    </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     const estado = document.getElementById('estado');
     const tabla = document.getElementById('tabla');
-    const clientes = document.getElementById('clientes');
-    const detalle = document.getElementById('detalle');
+    const registros = document.getElementById('registros');
 
-    function mostrarError(error, respuesta = {}) {
-      estado.textContent = 'No se pudo consultar la lista de clientes.';
-      const lineas = ['Detalle técnico'];
-      const campos = [
-        ['Estado HTTP', respuesta.status],
-        ['Descripción HTTP', respuesta.statusText],
-        ['Tipo', error?.name],
-        ['Código', error?.code],
-        ['Mensaje', error?.message || String(error)],
-        ['Detalles', error?.details],
-        ['Sugerencia', error?.hint]
-      ];
-      for (const [etiqueta, valor] of campos) {
-        if (valor !== undefined && valor !== null && valor !== '') {
-          lineas.push(etiqueta + ': ' + valor);
-        }
-      }
-      detalle.textContent = lineas.join('\n');
-      detalle.hidden = false;
-    }
-
-    async function listarClientes() {
+    async function listarFuturo() {
       try {
         if (!globalThis.supabase?.createClient) {
-          throw new Error('No se pudo cargar la biblioteca de Supabase desde el CDN.');
-        }
-        const conexion = supabase.createClient(
-          'https://cbsegkypislhphaqywgo.supabase.co',
-          'sb_publishable_B8KPsQzD1fpM6Os0NM9Sew_TtwEDrrR'
-        );
-        const respuesta = await conexion.from('cliente')
-          .select('id, nombre, ruc')
-          .order('nombre', { ascending: true });
-        const { data, error } = respuesta;
-        if (error) {
-          mostrarError(error, respuesta);
+          estado.className = 'error';
+          estado.textContent = 'Error técnico: no se pudo cargar la biblioteca de Supabase desde el CDN.';
           return;
         }
-        if (!data || data.length === 0) {
+        const conexion = supabase.createClient(
+          'https://xobtqnissudifwaobmuy.supabase.co',
+          'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
+        );
+        const fragmento = document.createDocumentFragment();
+        let desde = 0;
+        const tamano = 500;
+        while (true) {
+          const respuesta = await conexion.from('futuro')
+            .select('id, nombre')
+            .order('nombre', { ascending: true })
+            .order('id', { ascending: true })
+            .range(desde, desde + tamano - 1);
+          if (respuesta.error) {
+            estado.className = 'error';
+            const codigo = respuesta.error.code || respuesta.status || 'sin código';
+            estado.textContent = 'Error técnico al consultar futuro en Supabase. Código: ' + codigo + '.';
+            return;
+          }
+          const datos = respuesta.data || [];
+          if (datos.length === 0) break;
+          for (const registro of datos) {
+            const fila = document.createElement('tr');
+            for (const valor of [registro.id, registro.nombre]) {
+              const celda = document.createElement('td');
+              celda.textContent = valor ?? '';
+              fila.appendChild(celda);
+            }
+            fragmento.appendChild(fila);
+          }
+          desde += datos.length;
+        }
+        if (desde === 0) {
           estado.textContent = 'No hay data';
           return;
         }
-        for (const cliente of data) {
-          const fila = document.createElement('tr');
-          for (const valor of [cliente.id, cliente.nombre, cliente.ruc]) {
-            const celda = document.createElement('td');
-            celda.textContent = valor ?? '';
-            fila.appendChild(celda);
-          }
-          clientes.appendChild(fila);
-        }
+        registros.appendChild(fragmento);
         tabla.hidden = false;
         estado.textContent = '';
       } catch (error) {
-        mostrarError(error);
+        estado.className = 'error';
+        estado.textContent = 'Error técnico: no se pudo completar la conexión con Supabase. Revise la conexión a internet e intente de nuevo.';
       }
     }
-    listarClientes();
+    listarFuturo();
   </script>
 </body>
 </html>
