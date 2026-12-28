@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Noticias del Futuro</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b1221;
+      color: #e6edf8;
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    .fondo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: .45;
+    }
+    main { position: relative; max-width: 960px; margin: auto; padding: 32px 20px; }
+    header, section {
+      padding: 28px;
+      border: 1px solid #294660;
+      border-radius: 16px;
+    }
+    header { background: linear-gradient(125deg, #14263e, #101b30 65%, #12334a); }
+    section { margin-top: 24px; background: #121e31; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; }
+    h2 { margin: 0 0 12px; font-size: 1.4rem; }
+    a {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 9px 14px;
+      border: 1px solid #426485;
+      border-radius: 8px;
+      background: #213b57;
+      color: #e6edf8;
+      text-decoration: none;
+    }
+    a:focus-visible { outline: 2px solid #58d9ef; outline-offset: 2px; }
+    #estado { color: #b7cce2; overflow-wrap: anywhere; }
+    #estado.error { color: #ffb7b7; }
+    .tabla { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #30445e;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    th { background: #1c3048; color: #bce9ff; }
+    tbody tr:nth-child(even) { background: #17263b; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      main { padding: 16px 12px; }
+      header, section { padding: 18px; }
+      th, td { padding: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="fondo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <pattern id="rejilla" width="48" height="48" patternUnits="userSpaceOnUse">
+        <path d="M48 0H0V48" fill="none" stroke="#234967" stroke-width="1"/>
+      </pattern>
+      <radialGradient id="resplandor">
+        <stop offset="0" stop-color="#1b6283" stop-opacity=".65"/>
+        <stop offset="1" stop-color="#0b1221" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="1200" height="800" fill="url(#rejilla)"/>
+    <circle cx="1050" cy="150" r="280" fill="url(#resplandor)"/>
+    <g fill="none" stroke="#2687aa" stroke-width="2">
+      <path d="M0 180h80l48 48h95M0 212h60l48 48h80M1200 520h-90l-45 45h-90M1200 552h-72l-45 45h-75"/>
+      <circle cx="1050" cy="150" r="75"/>
+      <ellipse cx="1050" cy="150" rx="34" ry="75"/>
+      <ellipse cx="1050" cy="150" rx="75" ry="25"/>
+      <ellipse cx="1050" cy="150" rx="110" ry="21" transform="rotate(-20 1050 150)" stroke="#8676dc"/>
+    </g>
+  </svg>
+  <main>
+    <header>
+      <h1>Noticias del Futuro</h1>
+      <a href="index.html">Volver al sistema</a>
+    </header>
+    <section aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista">Noticias disponibles</h2>
+      <p id="estado" role="status" aria-live="polite">Listado...</p>
+      <div class="tabla">
+        <table id="tabla" hidden>
+          <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th></tr></thead>
+          <tbody id="registros"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const estado = document.getElementById('estado');
+    const tabla = document.getElementById('tabla');
+    const registros = document.getElementById('registros');
+
+    function mostrarError(error, estadoHttp) {
+      const codigo = error?.code || estadoHttp;
+      estado.className = 'error';
+      estado.textContent = 'Error técnico al consultar noticias. ' +
+        (codigo ? 'Supabase no pudo completar la solicitud. Código: ' + codigo + '.'
+          : 'No se pudo completar la conexión con Supabase.');
+    }
+
+    async function listarNoticias() {
+      try {
+        if (!globalThis.supabase?.createClient) {
+          estado.className = 'error';
+          estado.textContent = 'Error técnico: no se pudo cargar la biblioteca de Supabase.';
+          return;
+        }
+        const conexion = supabase.createClient(
+          'https://xobtqnissudifwaobmuy.supabase.co',
+          'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
+        );
+        const fragmento = document.createDocumentFragment();
+        let desde = 0;
+        const tamano = 500;
+        while (true) {
+          const respuesta = await conexion.from('noticias')
+            .select('id, nombre', { count: 'exact' })
+            .order('nombre', { ascending: true })
+            .order('id', { ascending: true })
+            .range(desde, desde + tamano - 1);
+          if (respuesta.error) {
+            mostrarError(respuesta.error, respuesta.status);
+            return;
+          }
+          const datos = respuesta.data || [];
+          if (datos.length === 0) break;
+          for (const noticia of datos) {
+            const fila = document.createElement('tr');
+            for (const valor of [noticia.id, noticia.nombre]) {
+              const celda = document.createElement('td');
+              celda.textContent = valor ?? '';
+              fila.appendChild(celda);
+            }
+            fragmento.appendChild(fila);
+          }
+          desde += datos.length;
+          if (respuesta.count !== null && desde >= respuesta.count) break;
+        }
+        registros.replaceChildren(fragmento);
+        tabla.hidden = desde === 0;
+        estado.textContent = desde === 0 ? 'No hay data' : '';
+      } catch (error) {
+        mostrarError(error);
+      }
+    }
+    listarNoticias();
+  </script>
+</body>
+</html>
