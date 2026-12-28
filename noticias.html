@@ -8,92 +8,145 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: #0b1221;
-      color: #e6edf8;
+      color: #eaf1ff;
+      background: #090d20;
       font-family: system-ui, sans-serif;
       line-height: 1.5;
     }
-    .fondo {
+    .galaxia {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
-      opacity: .45;
     }
-    main { position: relative; max-width: 960px; margin: auto; padding: 32px 20px; }
-    header, section {
-      padding: 28px;
-      border: 1px solid #294660;
-      border-radius: 16px;
+    main { position: relative; max-width: 1040px; margin: auto; padding: 32px 20px; }
+    header, .panel {
+      border: 1px solid #384773;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 10px 30px #05081966;
     }
-    header { background: linear-gradient(125deg, #14263e, #101b30 65%, #12334a); }
-    section { margin-top: 24px; background: #121e31; }
-    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); line-height: 1.15; }
-    h2 { margin: 0 0 12px; font-size: 1.4rem; }
-    a {
+    header {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(120deg, #17254b, #25204e 65%, #123c55);
+    }
+    .planeta { position: absolute; right: -18px; top: -22px; width: 190px; opacity: .65; pointer-events: none; }
+    h1 { position: relative; margin: 0; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.15; }
+    h2 { margin: 0 0 14px; font-size: 1.4rem; }
+    .panel { margin-top: 20px; background: #111a35ed; }
+    a, button {
       display: inline-block;
-      margin-top: 18px;
       padding: 9px 14px;
-      border: 1px solid #426485;
-      border-radius: 8px;
-      background: #213b57;
-      color: #e6edf8;
+      border: 1px solid #53689c;
+      border-radius: 9px;
+      background: #26395f;
+      color: #eff4ff;
+      font: inherit;
       text-decoration: none;
+      cursor: pointer;
     }
-    a:focus-visible { outline: 2px solid #58d9ef; outline-offset: 2px; }
-    #estado { color: #b7cce2; overflow-wrap: anywhere; }
-    #estado.error { color: #ffb7b7; }
+    header a { position: relative; margin-top: 16px; }
+    button[type="submit"], #exportar { background: #155e79; border-color: #359cbb; }
+    button.eliminar { background: #512b49; border-color: #a85e83; }
+    button:disabled { opacity: .55; cursor: wait; }
+    :focus-visible { outline: 2px solid #70e4ff; outline-offset: 3px; }
+    form { display: grid; gap: 10px; }
+    label { font-weight: 600; }
+    input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #4a6089;
+      border-radius: 9px;
+      background: #0c142c;
+      color: #eaf1ff;
+      font: inherit;
+    }
+    .acciones, .herramientas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .herramientas { justify-content: space-between; margin-bottom: 14px; }
+    .busqueda { flex: 1 1 230px; }
+    .mensaje, #contador { color: #bbcbea; overflow-wrap: anywhere; }
+    .error { color: #ffb7c7; }
+    .exito { color: #9beac0; }
     .tabla { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
-    th, td {
-      padding: 12px;
-      border-bottom: 1px solid #30445e;
-      text-align: left;
-      overflow-wrap: anywhere;
-    }
-    th { background: #1c3048; color: #bce9ff; }
-    tbody tr:nth-child(even) { background: #17263b; }
+    th, td { padding: 11px; border-bottom: 1px solid #344365; text-align: left; overflow-wrap: anywhere; }
+    th { background: #223458; color: #bce9ff; }
+    tbody tr:nth-child(even) { background: #192645; }
     [hidden] { display: none !important; }
     @media (max-width: 600px) {
-      main { padding: 16px 12px; }
-      header, section { padding: 18px; }
-      th, td { padding: 9px; }
+      main { padding: 12px; }
+      header, .panel { padding: 16px; }
+      th, td { padding: 8px; }
+      .planeta { width: 105px; opacity: .35; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .estrellas { animation: brillar 5s ease-in-out infinite alternate; }
+      @keyframes brillar { from { opacity: .55; } to { opacity: 1; } }
     }
   </style>
 </head>
 <body>
-  <svg class="fondo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <svg class="galaxia" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
-      <pattern id="rejilla" width="48" height="48" patternUnits="userSpaceOnUse">
-        <path d="M48 0H0V48" fill="none" stroke="#234967" stroke-width="1"/>
-      </pattern>
-      <radialGradient id="resplandor">
-        <stop offset="0" stop-color="#1b6283" stop-opacity=".65"/>
-        <stop offset="1" stop-color="#0b1221" stop-opacity="0"/>
+      <radialGradient id="nebula">
+        <stop offset="0" stop-color="#4f328d" stop-opacity=".7"/>
+        <stop offset="1" stop-color="#090d20" stop-opacity="0"/>
       </radialGradient>
+      <pattern id="rejilla" width="56" height="56" patternUnits="userSpaceOnUse">
+        <path d="M56 0H0V56" fill="none" stroke="#25395c" stroke-width="1"/>
+      </pattern>
+      <pattern id="puntos" width="113" height="97" patternUnits="userSpaceOnUse">
+        <circle cx="12" cy="19" r="1.3" fill="#bce9ff"/>
+        <circle cx="75" cy="62" r="1" fill="#d4baff"/>
+        <circle cx="95" cy="11" r=".7" fill="#fff"/>
+      </pattern>
     </defs>
     <rect width="1200" height="800" fill="url(#rejilla)"/>
-    <circle cx="1050" cy="150" r="280" fill="url(#resplandor)"/>
-    <g fill="none" stroke="#2687aa" stroke-width="2">
-      <path d="M0 180h80l48 48h95M0 212h60l48 48h80M1200 520h-90l-45 45h-90M1200 552h-72l-45 45h-75"/>
-      <circle cx="1050" cy="150" r="75"/>
-      <ellipse cx="1050" cy="150" rx="34" ry="75"/>
-      <ellipse cx="1050" cy="150" rx="75" ry="25"/>
-      <ellipse cx="1050" cy="150" rx="110" ry="21" transform="rotate(-20 1050 150)" stroke="#8676dc"/>
-    </g>
+    <ellipse cx="1000" cy="190" rx="430" ry="280" fill="url(#nebula)"/>
+    <ellipse cx="130" cy="690" rx="370" ry="220" fill="url(#nebula)"/>
+    <rect class="estrellas" width="1200" height="800" fill="url(#puntos)"/>
   </svg>
   <main>
     <header>
+      <svg class="planeta" viewBox="0 0 200 160" aria-hidden="true">
+        <g fill="none" stroke="#79ddff" stroke-width="1.6">
+          <circle cx="100" cy="80" r="50"/>
+          <ellipse cx="100" cy="80" rx="23" ry="50"/>
+          <ellipse cx="100" cy="80" rx="50" ry="19"/>
+          <ellipse cx="100" cy="80" rx="86" ry="17" transform="rotate(-22 100 80)" stroke="#c2a1ff"/>
+        </g>
+      </svg>
       <h1>Noticias del Futuro</h1>
       <a href="index.html">Volver al sistema</a>
     </header>
-    <section aria-labelledby="titulo-lista">
+    <section class="panel" aria-labelledby="titulo-formulario">
+      <h2 id="titulo-formulario">Nueva noticia</h2>
+      <form id="formulario">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" name="nombre" required autocomplete="off">
+        <div class="acciones">
+          <button id="guardar" type="submit">Guardar</button>
+          <button id="cancelar" type="button" hidden>Cancelar edición</button>
+        </div>
+      </form>
+      <p id="resultado" class="mensaje" role="status" aria-live="polite"></p>
+    </section>
+    <section class="panel" aria-labelledby="titulo-lista">
       <h2 id="titulo-lista">Noticias disponibles</h2>
-      <p id="estado" role="status" aria-live="polite">Listado...</p>
+      <div class="herramientas">
+        <div class="busqueda">
+          <label for="buscar">Buscar por nombre</label>
+          <input id="buscar" type="search" placeholder="Escriba un nombre">
+        </div>
+        <button id="exportar" type="button" disabled>Exportar PDF</button>
+      </div>
+      <p id="contador">Registros: 0</p>
+      <p id="estado" class="mensaje" role="status" aria-live="polite">Listado...</p>
       <div class="tabla">
         <table id="tabla" hidden>
-          <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th></tr></thead>
+          <thead><tr><th scope="col">ID</th><th scope="col">Nombre</th><th scope="col">Acciones</th></tr></thead>
           <tbody id="registros"></tbody>
         </table>
       </div>
@@ -101,64 +154,343 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    const estado = document.getElementById('estado');
-    const tabla = document.getElementById('tabla');
-    const registros = document.getElementById('registros');
+    const porId = id => document.getElementById(id);
+    const formulario = porId('formulario');
+    const nombre = porId('nombre');
+    const buscar = porId('buscar');
+    const estado = porId('estado');
+    const resultado = porId('resultado');
+    const tabla = porId('tabla');
+    const registros = porId('registros');
+    const cancelar = porId('cancelar');
+    const exportar = porId('exportar');
+    let conexion;
+    let noticias = [];
+    let visibles = [];
+    let idEnEdicion = null;
+    let ocupado = false;
 
-    function mostrarError(error, estadoHttp) {
+    function mensaje(elemento, texto, tipo = '') {
+      elemento.className = 'mensaje' + (tipo ? ' ' + tipo : '');
+      elemento.textContent = texto;
+    }
+
+    function errorTecnico(accion, error, estadoHttp) {
       const codigo = error?.code || estadoHttp;
-      estado.className = 'error';
-      estado.textContent = 'Error técnico al consultar noticias. ' +
-        (codigo ? 'Supabase no pudo completar la solicitud. Código: ' + codigo + '.'
-          : 'No se pudo completar la conexión con Supabase.');
+      const motivos = {
+        '23505': 'Hay un valor duplicado.',
+        '23502': 'Falta un dato obligatorio.',
+        '23503': 'Existe una relación con otros registros.',
+        '42501': 'Supabase rechazó la operación solicitada.',
+        '42P01': 'La tabla solicitada no está disponible.'
+      };
+      return 'Error técnico al ' + accion + '. ' +
+        (motivos[codigo] || (codigo ? 'Supabase no pudo completar la solicitud.' : 'No se pudo completar la conexión con Supabase.')) +
+        (codigo ? ' Código: ' + codigo + '.' : '');
+    }
+
+    function cambiarOcupado(valor) {
+      ocupado = valor;
+      for (const control of document.querySelectorAll('#nombre, #guardar, #cancelar, [data-accion]')) {
+        control.disabled = valor;
+      }
+    }
+
+    function limpiarFormulario() {
+      idEnEdicion = null;
+      formulario.reset();
+      porId('titulo-formulario').textContent = 'Nueva noticia';
+      cancelar.hidden = true;
+    }
+
+    function editar(noticia) {
+      if (ocupado) return;
+      idEnEdicion = noticia.id;
+      nombre.value = noticia.nombre ?? '';
+      porId('titulo-formulario').textContent = 'Editar noticia';
+      cancelar.hidden = false;
+      mensaje(resultado, '');
+      nombre.focus();
+    }
+
+    function crearFila(noticia) {
+      const fila = document.createElement('tr');
+      for (const valor of [noticia.id, noticia.nombre]) {
+        const celda = document.createElement('td');
+        celda.textContent = valor ?? '';
+        fila.appendChild(celda);
+      }
+      const celda = document.createElement('td');
+      const acciones = document.createElement('div');
+      acciones.className = 'acciones';
+      for (const [texto, clase, accion] of [
+        ['Editar', '', () => editar(noticia)],
+        ['Eliminar', 'eliminar', () => eliminar(noticia.id)]
+      ]) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.dataset.accion = texto;
+        boton.className = clase;
+        boton.textContent = texto;
+        boton.disabled = ocupado;
+        boton.addEventListener('click', accion);
+        acciones.appendChild(boton);
+      }
+      celda.appendChild(acciones);
+      fila.appendChild(celda);
+      return fila;
+    }
+
+    function normalizar(valor) {
+      return String(valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+    }
+
+    function filtrar() {
+      const termino = normalizar(buscar.value.trim());
+      visibles = noticias.filter(noticia => normalizar(noticia.nombre).includes(termino));
+      const fragmento = document.createDocumentFragment();
+      for (const noticia of visibles) fragmento.appendChild(crearFila(noticia));
+      registros.replaceChildren(fragmento);
+      tabla.hidden = visibles.length === 0;
+      porId('contador').textContent = 'Registros mostrados: ' + visibles.length + ' de ' + noticias.length;
+      exportar.disabled = visibles.length === 0;
     }
 
     async function listarNoticias() {
+      mensaje(estado, 'Listado...');
       try {
-        if (!globalThis.supabase?.createClient) {
-          estado.className = 'error';
-          estado.textContent = 'Error técnico: no se pudo cargar la biblioteca de Supabase.';
-          return;
-        }
-        const conexion = supabase.createClient(
-          'https://xobtqnissudifwaobmuy.supabase.co',
-          'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
-        );
-        const fragmento = document.createDocumentFragment();
-        let desde = 0;
+        const recibidas = [];
         const tamano = 500;
         while (true) {
+          const desde = recibidas.length;
           const respuesta = await conexion.from('noticias')
             .select('id, nombre', { count: 'exact' })
             .order('nombre', { ascending: true })
             .order('id', { ascending: true })
             .range(desde, desde + tamano - 1);
           if (respuesta.error) {
-            mostrarError(respuesta.error, respuesta.status);
-            return;
+            mensaje(estado, errorTecnico('consultar noticias', respuesta.error, respuesta.status), 'error');
+            return false;
           }
           const datos = respuesta.data || [];
-          if (datos.length === 0) break;
-          for (const noticia of datos) {
-            const fila = document.createElement('tr');
-            for (const valor of [noticia.id, noticia.nombre]) {
-              const celda = document.createElement('td');
-              celda.textContent = valor ?? '';
-              fila.appendChild(celda);
-            }
-            fragmento.appendChild(fila);
-          }
-          desde += datos.length;
-          if (respuesta.count !== null && desde >= respuesta.count) break;
+          if (!datos.length) break;
+          recibidas.push(...datos);
+          if (respuesta.count !== null && recibidas.length >= respuesta.count) break;
         }
-        registros.replaceChildren(fragmento);
-        tabla.hidden = desde === 0;
-        estado.textContent = desde === 0 ? 'No hay data' : '';
+        noticias = recibidas;
+        filtrar();
+        mensaje(estado, !noticias.length ? 'No hay data' :
+          (!visibles.length ? 'No hay noticias que coincidan con la búsqueda.' : ''));
+        return true;
       } catch (error) {
-        mostrarError(error);
+        mensaje(estado, errorTecnico('consultar noticias', error), 'error');
+        return false;
       }
     }
-    listarNoticias();
+
+    async function guardar(evento) {
+      evento.preventDefault();
+      if (ocupado || !conexion) return;
+      const valor = nombre.value.trim();
+      if (!valor) {
+        mensaje(resultado, 'El nombre es obligatorio.', 'error');
+        nombre.focus();
+        return;
+      }
+      const editando = idEnEdicion !== null;
+      cambiarOcupado(true);
+      mensaje(resultado, 'Guardando...');
+      try {
+        const consulta = editando
+          ? conexion.from('noticias').update({ nombre: valor }).eq('id', idEnEdicion)
+          : conexion.from('noticias').insert({ nombre: valor });
+        const respuesta = await consulta.select('id');
+        if (respuesta.error) {
+          mensaje(resultado, errorTecnico(editando ? 'actualizar la noticia' : 'guardar la noticia', respuesta.error, respuesta.status), 'error');
+        } else if (!respuesta.data?.length) {
+          mensaje(resultado, 'No se modificó ningún registro. Revise el listado e intente de nuevo.', 'error');
+        } else {
+          limpiarFormulario();
+          mensaje(resultado, editando ? 'Noticia actualizada correctamente.' : 'Noticia guardada correctamente.', 'exito');
+        }
+      } catch (error) {
+        mensaje(resultado, errorTecnico('guardar la noticia', error), 'error');
+      } finally {
+        await listarNoticias();
+        cambiarOcupado(false);
+      }
+    }
+
+    async function eliminar(id) {
+      if (ocupado || !conexion || !confirm('¿Desea eliminar esta noticia?')) return;
+      cambiarOcupado(true);
+      mensaje(resultado, 'Eliminando...');
+      try {
+        const respuesta = await conexion.from('noticias').delete().eq('id', id).select('id');
+        if (respuesta.error) {
+          mensaje(resultado, errorTecnico('eliminar la noticia', respuesta.error, respuesta.status), 'error');
+        } else if (!respuesta.data?.length) {
+          mensaje(resultado, 'No se eliminó ningún registro. Revise el listado e intente de nuevo.', 'error');
+        } else {
+          if (idEnEdicion === id) limpiarFormulario();
+          mensaje(resultado, 'Noticia eliminada correctamente.', 'exito');
+        }
+      } catch (error) {
+        mensaje(resultado, errorTecnico('eliminar la noticia', error), 'error');
+      } finally {
+        await listarNoticias();
+        cambiarOcupado(false);
+      }
+    }
+
+    // El PDF contiene una imagen de cada página para conservar todos los caracteres.
+    function dividirTexto(contexto, texto, ancho) {
+      const lineas = [];
+      let linea = '';
+      for (const letra of Array.from(String(texto ?? ''))) {
+        if (letra === '\n' || (linea && contexto.measureText(linea + letra).width > ancho)) {
+          lineas.push(linea);
+          linea = '';
+        }
+        if (letra !== '\n') linea += letra;
+      }
+      if (linea || !lineas.length) lineas.push(linea);
+      return lineas;
+    }
+
+    async function crearPdf(datos) {
+      const paginas = [];
+      let lienzo, contexto, y;
+      function nuevaPagina() {
+        lienzo = document.createElement('canvas');
+        lienzo.width = 1190;
+        lienzo.height = 1684;
+        contexto = lienzo.getContext('2d');
+        if (!contexto) throw new Error('No se pudo crear el documento.');
+        contexto.scale(2, 2);
+        contexto.fillStyle = '#fff';
+        contexto.fillRect(0, 0, 595, 842);
+        contexto.fillStyle = '#152344';
+        contexto.font = 'bold 20px sans-serif';
+        contexto.fillText('Noticias del Futuro', 36, 42);
+        contexto.font = '11px sans-serif';
+        contexto.fillText('Registros exportados: ' + datos.length, 36, 62);
+        contexto.fillText('ID', 36, 88);
+        contexto.fillText('Nombre', 180, 88);
+        contexto.fillText('Página ' + (paginas.length + 1), 510, 815);
+        contexto.fillRect(36, 95, 523, 1);
+        contexto.font = '12px sans-serif';
+        y = 113;
+      }
+      async function cerrarPagina() {
+        const imagen = await new Promise((resolver, rechazar) =>
+          lienzo.toBlob(blob => blob ? resolver(blob) : rechazar(new Error('No se pudo generar la página.')), 'image/jpeg', .92));
+        paginas.push(new Uint8Array(await imagen.arrayBuffer()));
+      }
+      nuevaPagina();
+      for (const noticia of datos) {
+        const ids = dividirTexto(contexto, noticia.id, 130);
+        const nombres = dividirTexto(contexto, noticia.nombre, 375);
+        for (let i = 0; i < Math.max(ids.length, nombres.length); i++) {
+          if (y > 790) {
+            await cerrarPagina();
+            nuevaPagina();
+          }
+          contexto.fillText(ids[i] || '', 36, y);
+          contexto.fillText(nombres[i] || '', 180, y);
+          y += 16;
+        }
+        y += 7;
+      }
+      await cerrarPagina();
+      const codificador = new TextEncoder();
+      const partes = [];
+      const posiciones = [0];
+      let longitud = 0;
+      function agregar(valor) {
+        const bytes = typeof valor === 'string' ? codificador.encode(valor) : valor;
+        partes.push(bytes);
+        longitud += bytes.byteLength;
+      }
+      function objeto(numero, contenido) {
+        posiciones[numero] = longitud;
+        agregar(numero + ' 0 obj\n');
+        for (const parte of contenido) agregar(parte);
+        agregar('\nendobj\n');
+      }
+      agregar('%PDF-1.4\n');
+      objeto(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
+      const hijos = paginas.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+      objeto(2, ['<< /Type /Pages /Kids [' + hijos + '] /Count ' + paginas.length + ' >>']);
+      paginas.forEach((imagen, i) => {
+        const numero = 3 + i * 3;
+        objeto(numero, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im ' +
+          (numero + 1) + ' 0 R >> >> /Contents ' + (numero + 2) + ' 0 R >>']);
+        objeto(numero + 1, ['<< /Type /XObject /Subtype /Image /Width 1190 /Height 1684 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
+          imagen.byteLength + ' >>\nstream\n', imagen, '\nendstream']);
+        const dibujo = 'q\n595 0 0 842 0 0 cm\n/Im Do\nQ\n';
+        objeto(numero + 2, ['<< /Length ' + dibujo.length + ' >>\nstream\n', dibujo, 'endstream']);
+      });
+      const inicio = longitud;
+      agregar('xref\n0 ' + posiciones.length + '\n0000000000 65535 f \n');
+      for (let i = 1; i < posiciones.length; i++) {
+        agregar(String(posiciones[i]).padStart(10, '0') + ' 00000 n \n');
+      }
+      agregar('trailer\n<< /Size ' + posiciones.length + ' /Root 1 0 R >>\nstartxref\n' + inicio + '\n%%EOF');
+      return new Blob(partes, { type: 'application/pdf' });
+    }
+
+    exportar.addEventListener('click', async () => {
+      if (!visibles.length) return;
+      exportar.disabled = true;
+      try {
+        const pdf = await crearPdf([...visibles]);
+        const direccion = URL.createObjectURL(pdf);
+        const enlace = document.createElement('a');
+        enlace.href = direccion;
+        enlace.download = 'noticias-del-futuro.pdf';
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        setTimeout(() => URL.revokeObjectURL(direccion), 30000);
+      } catch (error) {
+        mensaje(resultado, 'Error técnico al generar el PDF. Intente de nuevo.', 'error');
+      } finally {
+        exportar.disabled = !visibles.length;
+      }
+    });
+    formulario.addEventListener('submit', guardar);
+    buscar.addEventListener('input', () => {
+      filtrar();
+      if (!estado.classList.contains('error')) {
+        mensaje(estado, !noticias.length ? 'No hay data' :
+          (!visibles.length ? 'No hay noticias que coincidan con la búsqueda.' : ''));
+      }
+    });
+    cancelar.addEventListener('click', () => {
+      limpiarFormulario();
+      mensaje(resultado, 'Edición cancelada.');
+    });
+
+    async function iniciar() {
+      cambiarOcupado(true);
+      try {
+        if (!globalThis.supabase?.createClient) {
+          mensaje(estado, 'Error técnico: no se pudo cargar la biblioteca de Supabase.', 'error');
+          return;
+        }
+        conexion = supabase.createClient(
+          'https://xobtqnissudifwaobmuy.supabase.co',
+          'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
+        );
+        await listarNoticias();
+      } catch (error) {
+        mensaje(estado, errorTecnico('iniciar la conexión', error), 'error');
+      } finally {
+        cambiarOcupado(!conexion);
+      }
+    }
+    iniciar();
   </script>
 </body>
 </html>
