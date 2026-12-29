@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Noticias del Futuro</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #090e24;
+      color: #edf3ff;
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    .fondo {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    main { position: relative; max-width: 1040px; margin: auto; padding: 32px 18px; }
+    header, section {
+      padding: 24px;
+      border: 1px solid #405782;
+      border-radius: 18px;
+      box-shadow: 0 12px 32px #03071966;
+    }
+    header {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(120deg, #16264a, #302250 65%, #13465c);
+    }
+    header h1 {
+      position: relative;
+      margin: 0;
+      font-size: clamp(1.35rem, 3.7vw, 2.6rem);
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    section { margin-top: 20px; background: #111b35ed; }
+    h2 { margin: 0 0 14px; font-size: 1.4rem; }
+    form { display: grid; gap: 10px; }
+    label { font-weight: 600; }
+    select, button, a {
+      font: inherit;
+      color: #edf3ff;
+      border: 1px solid #526b99;
+      border-radius: 9px;
+      background: #20365b;
+    }
+    select { width: 100%; padding: 11px; background: #0c152d; }
+    button, a { padding: 9px 14px; cursor: pointer; }
+    a { display: inline-block; margin-top: 16px; text-decoration: none; }
+    button[type="submit"] { background: #146078; border-color: #38a0b8; }
+    button.eliminar { background: #512b49; border-color: #a85e83; }
+    button:disabled, select:disabled { opacity: .55; cursor: wait; }
+    :focus-visible { outline: 2px solid #76e5ff; outline-offset: 3px; }
+    .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mensaje { color: #bfcfeb; overflow-wrap: anywhere; }
+    .error { color: #ffb7c7; }
+    .exito { color: #9beac0; }
+    .tabla { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 11px; border-bottom: 1px solid #34476b; text-align: left; overflow-wrap: anywhere; }
+    th { color: #bce9ff; background: #223858; }
+    tbody tr:nth-child(even) { background: #192645; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      main { padding: 12px; }
+      header, section { padding: 16px; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="fondo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="nebulosa">
+        <stop offset="0" stop-color="#54398c" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#090e24" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="estrellas" width="110" height="90" patternUnits="userSpaceOnUse">
+        <circle cx="12" cy="17" r="1.5" fill="#c3e8ff"/>
+        <circle cx="71" cy="64" r="1" fill="#d7bbff"/>
+        <circle cx="95" cy="12" r=".8" fill="#fff"/>
+      </pattern>
+    </defs>
+    <ellipse cx="1030" cy="160" rx="440" ry="300" fill="url(#nebulosa)"/>
+    <ellipse cx="140" cy="690" rx="370" ry="250" fill="url(#nebulosa)"/>
+    <rect width="1200" height="800" fill="url(#estrellas)"/>
+    <g fill="none" stroke="#70c9f5" stroke-width="2" opacity=".45">
+      <circle cx="1090" cy="110" r="70"/>
+      <ellipse cx="1090" cy="110" rx="30" ry="70"/>
+      <ellipse cx="1090" cy="110" rx="70" ry="25"/>
+      <ellipse cx="1090" cy="110" rx="105" ry="20" transform="rotate(-20 1090 110)" stroke="#bc9aff"/>
+      <path d="M0 420h75l45 45h100M1200 570h-75l-45 45h-90"/>
+    </g>
+  </svg>
+  <main>
+    <header>
+      <h1>********************  Noticias del Futuro  ********************</h1>
+      <a href="index.html">Volver al sistema</a>
+    </header>
+    <section aria-labelledby="titulo-formulario">
+      <h2 id="titulo-formulario">Nuevo Registro</h2>
+      <form id="formulario">
+        <label for="futuro">Futuro</label>
+        <select id="futuro" required disabled>
+          <option value="">Seleccione un futuro</option>
+        </select>
+        <label for="noticia">Noticia</label>
+        <select id="noticia" required disabled>
+          <option value="">Seleccione una noticia</option>
+        </select>
+        <div class="acciones">
+          <button id="guardar" type="submit" disabled>Guardar</button>
+          <button id="cancelar" type="button" hidden>Cancelar edición</button>
+        </div>
+      </form>
+      <p id="resultado" class="mensaje" role="status" aria-live="polite"></p>
+    </section>
+    <section aria-labelledby="titulo-lista">
+      <h2 id="titulo-lista">Registros disponibles</h2>
+      <p id="estado" class="mensaje" role="status" aria-live="polite">Listado...</p>
+      <div class="tabla">
+        <table id="tabla" hidden>
+          <thead><tr><th scope="col">ID</th><th scope="col">Futuro</th><th scope="col">Noticia</th><th scope="col">Acciones</th></tr></thead>
+          <tbody id="registros"></tbody>
+        </table>
+      </div>
+      <button id="recargar" type="button">Recargar datos</button>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const porId = id => document.getElementById(id);
+    const formulario = porId('formulario');
+    const futuro = porId('futuro');
+    const noticia = porId('noticia');
+    const guardar = porId('guardar');
+    const cancelar = porId('cancelar');
+    const recargar = porId('recargar');
+    const estado = porId('estado');
+    const resultado = porId('resultado');
+    const tabla = porId('tabla');
+    const registros = porId('registros');
+    let conexion;
+    let idEnEdicion = null;
+    let ocupado = false;
+    let datosListos = false;
+
+    function mensaje(elemento, texto, tipo = '') {
+      elemento.className = 'mensaje' + (tipo ? ' ' + tipo : '');
+      elemento.textContent = texto;
+    }
+
+    function errorTecnico(accion, error) {
+      const codigo = error?.code || error?.status;
+      const motivos = {
+        '23505': 'El registro ya existe o contiene un valor duplicado.',
+        '23502': 'Falta un dato obligatorio.',
+        '23503': 'Uno de los registros relacionados no existe.',
+        '42501': 'Supabase rechazó la operación.',
+        '42P01': 'La tabla solicitada no está disponible.'
+      };
+      return 'Error técnico al ' + accion + '. ' +
+        (motivos[codigo] || (codigo ? 'Supabase no pudo completar la solicitud.' : 'No se pudo completar la conexión con Supabase.')) +
+        (codigo ? ' Código: ' + codigo + '.' : '');
+    }
+
+    function actualizarControles() {
+      futuro.disabled = noticia.disabled = guardar.disabled = ocupado || !datosListos;
+      cancelar.disabled = ocupado;
+      recargar.disabled = ocupado || !conexion;
+      for (const boton of document.querySelectorAll('[data-accion]')) {
+        boton.disabled = ocupado || !datosListos;
+      }
+    }
+
+    function limpiarFormulario() {
+      idEnEdicion = null;
+      formulario.reset();
+      porId('titulo-formulario').textContent = 'Nuevo Registro';
+      cancelar.hidden = true;
+    }
+
+    async function leerTodos(nombreTabla, columnas) {
+      const filas = [];
+      const tamano = 500;
+      while (true) {
+        const desde = filas.length;
+        const respuesta = await conexion.from(nombreTabla)
+          .select(columnas, { count: 'exact' })
+          .order('id', { ascending: true })
+          .range(desde, desde + tamano - 1);
+        if (respuesta.error) throw respuesta.error;
+        const datos = respuesta.data || [];
+        if (!datos.length) break;
+        filas.push(...datos);
+        if (respuesta.count !== null && filas.length >= respuesta.count) break;
+      }
+      return filas;
+    }
+
+    function llenarSelector(selector, datos, textoInicial, seleccionado) {
+      const inicial = document.createElement('option');
+      inicial.value = '';
+      inicial.textContent = textoInicial;
+      selector.replaceChildren(inicial);
+      const ordenados = [...datos].sort((a, b) =>
+        String(a.nombre ?? '').localeCompare(String(b.nombre ?? ''), 'es'));
+      for (const dato of ordenados) {
+        const opcion = document.createElement('option');
+        opcion.value = String(dato.id);
+        opcion.textContent = (dato.nombre ?? 'Sin nombre') + ' (' + dato.id + ')';
+        selector.appendChild(opcion);
+      }
+      selector.value = seleccionado;
+    }
+
+    function editar(registro) {
+      if (ocupado || !datosListos) return;
+      idEnEdicion = registro.id;
+      futuro.value = String(registro.id_futuro ?? '');
+      noticia.value = String(registro.id_noticias ?? '');
+      porId('titulo-formulario').textContent = 'Editar Registro';
+      cancelar.hidden = false;
+      mensaje(resultado, '');
+      futuro.focus();
+    }
+
+    function crearFila(registro, nombresFuturo, nombresNoticias) {
+      const fila = document.createElement('tr');
+      const valores = [
+        registro.id,
+        nombresFuturo.get(String(registro.id_futuro)) ?? 'Sin nombre',
+        nombresNoticias.get(String(registro.id_noticias)) ?? 'Sin nombre'
+      ];
+      for (const valor of valores) {
+        const celda = document.createElement('td');
+        celda.textContent = valor ?? '';
+        fila.appendChild(celda);
+      }
+      const celda = document.createElement('td');
+      const acciones = document.createElement('div');
+      acciones.className = 'acciones';
+      for (const [texto, clase, accion] of [
+        ['Editar', '', () => editar(registro)],
+        ['Eliminar', 'eliminar', () => eliminar(registro.id)]
+      ]) {
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.dataset.accion = texto;
+        boton.className = clase;
+        boton.textContent = texto;
+        boton.addEventListener('click', accion);
+        acciones.appendChild(boton);
+      }
+      celda.appendChild(acciones);
+      fila.appendChild(celda);
+      return fila;
+    }
+
+    async function cargarDatos() {
+      mensaje(estado, 'Listado...');
+      datosListos = false;
+      try {
+        const [futuros, noticias, enlaces] = await Promise.all([
+          leerTodos('futuro', 'id, nombre'),
+          leerTodos('noticias', 'id, nombre'),
+          leerTodos('futuro_noticias', 'id, id_futuro, id_noticias')
+        ]);
+        const nombresFuturo = new Map(futuros.map(d => [String(d.id), d.nombre]));
+        const nombresNoticias = new Map(noticias.map(d => [String(d.id), d.nombre]));
+        llenarSelector(futuro, futuros, 'Seleccione un futuro', futuro.value);
+        llenarSelector(noticia, noticias, 'Seleccione una noticia', noticia.value);
+        enlaces.sort((a, b) =>
+          String(nombresFuturo.get(String(a.id_futuro)) ?? '').localeCompare(
+            String(nombresFuturo.get(String(b.id_futuro)) ?? ''), 'es') ||
+          String(nombresNoticias.get(String(a.id_noticias)) ?? '').localeCompare(
+            String(nombresNoticias.get(String(b.id_noticias)) ?? ''), 'es'));
+        const fragmento = document.createDocumentFragment();
+        for (const enlace of enlaces) {
+          fragmento.appendChild(crearFila(enlace, nombresFuturo, nombresNoticias));
+        }
+        registros.replaceChildren(fragmento);
+        tabla.hidden = enlaces.length === 0;
+        datosListos = true;
+        mensaje(estado, enlaces.length ? '' : 'No hay registros');
+        return true;
+      } catch (error) {
+        mensaje(estado, errorTecnico('consultar los registros', error), 'error');
+        return false;
+      } finally {
+        actualizarControles();
+      }
+    }
+
+    formulario.addEventListener('submit', async evento => {
+      evento.preventDefault();
+      if (ocupado || !datosListos || !conexion) return;
+      if (!futuro.value || !noticia.value) {
+        mensaje(resultado, 'Seleccione un futuro y una noticia.', 'error');
+        return;
+      }
+      const editando = idEnEdicion !== null;
+      const valores = { id_futuro: futuro.value, id_noticias: noticia.value };
+      ocupado = true;
+      actualizarControles();
+      mensaje(resultado, 'Guardando...');
+      try {
+        const consulta = editando
+          ? conexion.from('futuro_noticias').update(valores).eq('id', idEnEdicion)
+          : conexion.from('futuro_noticias').insert(valores);
+        const respuesta = await consulta.select('id');
+        if (respuesta.error) {
+          mensaje(resultado, errorTecnico(editando ? 'actualizar el registro' : 'guardar el registro', respuesta.error), 'error');
+        } else if (!respuesta.data?.length) {
+          mensaje(resultado, 'No se modificó ningún registro.', 'error');
+        } else {
+          limpiarFormulario();
+          mensaje(resultado, editando ? 'Registro actualizado correctamente.' : 'Registro guardado correctamente.', 'exito');
+        }
+      } catch (error) {
+        mensaje(resultado, errorTecnico('guardar el registro', error), 'error');
+      } finally {
+        await cargarDatos();
+        ocupado = false;
+        actualizarControles();
+      }
+    });
+
+    async function eliminar(id) {
+      if (ocupado || !datosListos || !conexion || !confirm('¿Desea eliminar este registro?')) return;
+      ocupado = true;
+      actualizarControles();
+      mensaje(resultado, 'Eliminando...');
+      try {
+        const respuesta = await conexion.from('futuro_noticias').delete().eq('id', id).select('id');
+        if (respuesta.error) {
+          mensaje(resultado, errorTecnico('eliminar el registro', respuesta.error), 'error');
+        } else if (!respuesta.data?.length) {
+          mensaje(resultado, 'No se eliminó ningún registro.', 'error');
+        } else {
+          if (idEnEdicion === id) limpiarFormulario();
+          mensaje(resultado, 'Registro eliminado correctamente.', 'exito');
+        }
+      } catch (error) {
+        mensaje(resultado, errorTecnico('eliminar el registro', error), 'error');
+      } finally {
+        await cargarDatos();
+        ocupado = false;
+        actualizarControles();
+      }
+    }
+
+    cancelar.addEventListener('click', () => {
+      limpiarFormulario();
+      mensaje(resultado, 'Edición cancelada.');
+    });
+    recargar.addEventListener('click', async () => {
+      if (ocupado || !conexion) return;
+      ocupado = true;
+      actualizarControles();
+      try {
+        await cargarDatos();
+      } finally {
+        ocupado = false;
+        actualizarControles();
+      }
+    });
+
+    async function iniciar() {
+      ocupado = true;
+      actualizarControles();
+      try {
+        if (!globalThis.supabase?.createClient) {
+          mensaje(estado, 'Error técnico: no se pudo cargar la biblioteca de Supabase.', 'error');
+          return;
+        }
+        conexion = supabase.createClient(
+          'https://xobtqnissudifwaobmuy.supabase.co',
+          'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
+        );
+        await cargarDatos();
+      } catch (error) {
+        mensaje(estado, errorTecnico('iniciar la conexión', error), 'error');
+      } finally {
+        ocupado = false;
+        actualizarControles();
+      }
+    }
+    iniciar();
+  </script>
+</body>
+</html>
