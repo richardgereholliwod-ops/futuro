@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reporte de Noticias del Futuro</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #0b1025;
+      color: #edf3ff;
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    .fondo { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    main { position: relative; max-width: 1040px; margin: auto; padding: 32px 18px; }
+    header, section {
+      padding: 24px;
+      border: 1px solid #405782;
+      border-radius: 18px;
+      box-shadow: 0 12px 32px #03071966;
+    }
+    header { background: linear-gradient(120deg, #16264a, #302250 65%, #13465c); }
+    section { margin-top: 20px; background: #111b35ed; }
+    h1 { margin: 0; font-size: clamp(1.4rem, 3.7vw, 2.6rem); line-height: 1.25; overflow-wrap: anywhere; }
+    h2 { margin: 0 0 14px; font-size: 1.4rem; }
+    label { display: block; font-weight: 600; margin: 10px 0 5px; }
+    input, select, button, a {
+      font: inherit;
+      color: #edf3ff;
+      border: 1px solid #526b99;
+      border-radius: 9px;
+      background: #20365b;
+    }
+    input, select { width: 100%; padding: 11px; background: #0c152d; }
+    button, a { padding: 9px 14px; cursor: pointer; }
+    a { display: inline-block; margin-top: 16px; text-decoration: none; }
+    button:disabled { opacity: .55; cursor: wait; }
+    :focus-visible { outline: 2px solid #76e5ff; outline-offset: 3px; }
+    .exportar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .mensaje { color: #bfcfeb; overflow-wrap: anywhere; }
+    .error { color: #ffb7c7; }
+    .tabla { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 11px; border-bottom: 1px solid #34476b; text-align: left; overflow-wrap: anywhere; }
+    th { color: #bce9ff; background: #223858; }
+    tbody tr:nth-child(even) { background: #192645; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      main { padding: 12px; }
+      header, section { padding: 16px; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="fondo" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="nebulosa">
+        <stop offset="0" stop-color="#54398c" stop-opacity=".8"/>
+        <stop offset="1" stop-color="#0b1025" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="rejilla" width="52" height="52" patternUnits="userSpaceOnUse">
+        <path d="M52 0H0V52" fill="none" stroke="#26375b" stroke-width="1"/>
+        <circle cx="12" cy="17" r="1.2" fill="#bce9ff"/>
+        <circle cx="38" cy="40" r=".8" fill="#d7bbff"/>
+      </pattern>
+    </defs>
+    <ellipse cx="1020" cy="130" rx="450" ry="300" fill="url(#nebulosa)"/>
+    <ellipse cx="130" cy="680" rx="370" ry="260" fill="url(#nebulosa)"/>
+    <rect width="1200" height="800" fill="url(#rejilla)"/>
+    <g fill="none" stroke="#69cbed" stroke-width="2" opacity=".4">
+      <rect x="990" y="56" width="150" height="110" rx="8"/>
+      <path d="M1006 146h118M1015 134v-28h20v28m12 0V90h20v44m12 0V76h20v58"/>
+      <path d="M0 420h75l45 45h100M1200 570h-75l-45 45h-90"/>
+    </g>
+  </svg>
+  <main>
+    <header>
+      <h1>*****  Reporte de Noticias del Futuro  ******</h1>
+      <a href="index.html">Volver al sistema</a>
+    </header>
+    <section aria-labelledby="titulo-filtro">
+      <h2 id="titulo-filtro">Seleccionar futuro</h2>
+      <label for="buscar">Buscar futuro por nombre</label>
+      <input id="buscar" type="search" placeholder="Escriba para filtrar" disabled>
+      <label for="futuro">Futuro</label>
+      <select id="futuro" disabled>
+        <option value="">Seleccione un futuro</option>
+      </select>
+      <p id="estado" class="mensaje" role="status" aria-live="polite">Listado...</p>
+    </section>
+    <section aria-labelledby="titulo-reporte">
+      <h2 id="titulo-reporte">Noticias del futuro seleccionado</h2>
+      <p id="contador">Número de registros: 0</p>
+      <div class="exportar" aria-label="Exportar reporte">
+        <button id="pdf" type="button" disabled>Exportar PDF</button>
+        <button id="html" type="button" disabled>Exportar HTML</button>
+        <button id="excel" type="button" disabled>Exportar Excel</button>
+      </div>
+      <p id="estado-exportacion" class="mensaje" role="status" aria-live="polite"></p>
+      <div class="tabla">
+        <table id="tabla" hidden>
+          <thead><tr><th scope="col">ID</th><th scope="col">Futuro</th><th scope="col">Noticia</th></tr></thead>
+          <tbody id="registros"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const porId = id => document.getElementById(id);
+    const buscar = porId('buscar');
+    const futuro = porId('futuro');
+    const estado = porId('estado');
+    const tabla = porId('tabla');
+    const registros = porId('registros');
+    const estadoExportacion = porId('estado-exportacion');
+    const botones = [porId('pdf'), porId('html'), porId('excel')];
+    let conexion;
+    let futuros = [];
+    let nombresNoticias = new Map();
+    let filasReporte = [];
+    let consultaActual = 0;
+
+    function mostrar(elemento, texto, error = false) {
+      elemento.textContent = texto;
+      elemento.className = 'mensaje' + (error ? ' error' : '');
+    }
+
+    function errorTecnico(error) {
+      const codigo = error?.code || error?.status;
+      return 'Error técnico al consultar Supabase. ' +
+        (codigo ? 'La solicitud no se completó. Código: ' + codigo + '.'
+          : 'No se pudo completar la conexión. Intente de nuevo.');
+    }
+
+    function normalizar(texto) {
+      return String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es');
+    }
+
+    async function leerTodos(nombreTabla, columnas, idFuturo = null) {
+      const datos = [];
+      const tamano = 500;
+      while (true) {
+        let consulta = conexion.from(nombreTabla).select(columnas, { count: 'exact' });
+        if (idFuturo !== null) consulta = consulta.eq('id_futuro', idFuturo);
+        const respuesta = await consulta.order('id', { ascending: true })
+          .range(datos.length, datos.length + tamano - 1);
+        if (respuesta.error) throw respuesta.error;
+        const pagina = respuesta.data || [];
+        if (!pagina.length) break;
+        datos.push(...pagina);
+        if (respuesta.count !== null && datos.length >= respuesta.count) break;
+      }
+      return datos;
+    }
+
+    function dibujarOpciones() {
+      const anterior = futuro.value;
+      const termino = normalizar(buscar.value.trim());
+      const inicial = document.createElement('option');
+      inicial.value = '';
+      inicial.textContent = 'Seleccione un futuro';
+      futuro.replaceChildren(inicial);
+      for (const dato of futuros) {
+        if (!normalizar(dato.nombre).includes(termino)) continue;
+        const opcion = document.createElement('option');
+        opcion.value = String(dato.id);
+        opcion.textContent = (dato.nombre ?? 'Sin nombre') + ' (' + dato.id + ')';
+        futuro.appendChild(opcion);
+      }
+      if (Array.from(futuro.options).some(opcion => opcion.value === anterior)) futuro.value = anterior;
+      if (futuro.value !== anterior) cargarReporte();
+      if (futuro.options.length === 1 && termino) {
+        mostrar(estado, 'No hay futuros que coincidan con la búsqueda.');
+      } else if (!futuro.value) {
+        mostrar(estado, 'Seleccione un futuro para consultar sus noticias.');
+      }
+    }
+
+    function limpiarReporte() {
+      filasReporte = [];
+      registros.replaceChildren();
+      tabla.hidden = true;
+      porId('contador').textContent = 'Número de registros: 0';
+      for (const boton of botones) boton.disabled = true;
+      mostrar(estadoExportacion, '');
+    }
+
+    function dibujarReporte() {
+      const fragmento = document.createDocumentFragment();
+      for (const fila of filasReporte) {
+        const tr = document.createElement('tr');
+        for (const valor of [fila.id, fila.futuro, fila.noticia]) {
+          const td = document.createElement('td');
+          td.textContent = valor ?? '';
+          tr.appendChild(td);
+        }
+        fragmento.appendChild(tr);
+      }
+      registros.replaceChildren(fragmento);
+      tabla.hidden = filasReporte.length === 0;
+      porId('contador').textContent = 'Número de registros: ' + filasReporte.length;
+      for (const boton of botones) boton.disabled = filasReporte.length === 0;
+    }
+
+    async function cargarReporte() {
+      const numeroConsulta = ++consultaActual;
+      const id = futuro.value;
+      limpiarReporte();
+      if (!id) {
+        mostrar(estado, 'Seleccione un futuro para consultar sus noticias.');
+        return;
+      }
+      mostrar(estado, 'Listado...');
+      try {
+        const enlaces = await leerTodos('futuro_noticias', 'id, id_futuro, id_noticias', id);
+        if (numeroConsulta !== consultaActual) return;
+        const nombreFuturo = futuros.find(dato => String(dato.id) === id)?.nombre ?? 'Sin nombre';
+        filasReporte = enlaces.map(enlace => ({
+          id: enlace.id,
+          futuro: nombreFuturo,
+          noticia: nombresNoticias.get(String(enlace.id_noticias)) ?? 'Sin nombre'
+        })).sort((a, b) => String(a.noticia).localeCompare(String(b.noticia), 'es') ||
+          String(a.id).localeCompare(String(b.id), 'es', { numeric: true }));
+        dibujarReporte();
+        mostrar(estado, filasReporte.length ? '' : 'No hay registros');
+      } catch (error) {
+        if (numeroConsulta === consultaActual) mostrar(estado, errorTecnico(error), true);
+      }
+    }
+
+    function descargar(blob, nombre) {
+      const direccion = URL.createObjectURL(blob);
+      const enlace = document.createElement('a');
+      enlace.href = direccion;
+      enlace.download = nombre;
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(direccion), 30000);
+    }
+
+    function crearHtml(filas) {
+      const doc = document.implementation.createHTMLDocument('Reporte de Noticias del Futuro');
+      doc.documentElement.lang = 'es';
+      const codificacion = doc.createElement('meta');
+      codificacion.setAttribute('charset', 'UTF-8');
+      doc.head.prepend(codificacion);
+      const estilo = doc.createElement('style');
+      estilo.textContent = 'body{font-family:system-ui,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #aaa;padding:8px;text-align:left}';
+      doc.head.appendChild(estilo);
+      const titulo = doc.createElement('h1');
+      titulo.textContent = 'Reporte de Noticias del Futuro';
+      const cantidad = doc.createElement('p');
+      cantidad.textContent = 'Número de registros: ' + filas.length;
+      const tablaExportada = doc.createElement('table');
+      const cabecera = doc.createElement('tr');
+      for (const texto of ['ID', 'Futuro', 'Noticia']) {
+        const celda = doc.createElement('th');
+        celda.textContent = texto;
+        cabecera.appendChild(celda);
+      }
+      const encabezado = doc.createElement('thead');
+      encabezado.appendChild(cabecera);
+      tablaExportada.appendChild(encabezado);
+      const cuerpo = doc.createElement('tbody');
+      for (const fila of filas) {
+        const tr = doc.createElement('tr');
+        for (const valor of [fila.id, fila.futuro, fila.noticia]) {
+          const td = doc.createElement('td');
+          td.textContent = valor ?? '';
+          tr.appendChild(td);
+        }
+        cuerpo.appendChild(tr);
+      }
+      tablaExportada.appendChild(cuerpo);
+      doc.body.append(titulo, cantidad, tablaExportada);
+      return new Blob(['<!DOCTYPE html>\n', doc.documentElement.outerHTML], { type: 'text/html;charset=utf-8' });
+    }
+
+    function dividirTexto(contexto, texto, ancho) {
+      const lineas = [];
+      let linea = '';
+      for (const letra of Array.from(String(texto ?? ''))) {
+        if (letra === '\n' || (linea && contexto.measureText(linea + letra).width > ancho)) {
+          lineas.push(linea);
+          linea = '';
+        }
+        if (letra !== '\n') linea += letra;
+      }
+      if (linea || !lineas.length) lineas.push(linea);
+      return lineas;
+    }
+
+    async function crearPdf(filas) {
+      const paginas = [];
+      let lienzo, contexto, y;
+      function nuevaPagina() {
+        lienzo = document.createElement('canvas');
+        lienzo.width = 1190;
+        lienzo.height = 1684;
+        contexto = lienzo.getContext('2d');
+        if (!contexto) throw new Error('No se pudo crear el documento.');
+        contexto.scale(2, 2);
+        contexto.fillStyle = '#fff';
+        contexto.fillRect(0, 0, 595, 842);
+        contexto.fillStyle = '#152344';
+        contexto.font = 'bold 18px sans-serif';
+        contexto.fillText('Reporte de Noticias del Futuro', 36, 42);
+        contexto.font = '11px sans-serif';
+        contexto.fillText('Número de registros: ' + filas.length, 36, 62);
+        contexto.fillText('ID', 36, 88);
+        contexto.fillText('Futuro', 110, 88);
+        contexto.fillText('Noticia', 300, 88);
+        contexto.fillText('Página ' + (paginas.length + 1), 510, 815);
+        contexto.fillRect(36, 95, 523, 1);
+        contexto.font = '12px sans-serif';
+        y = 113;
+      }
+      async function cerrarPagina() {
+        const imagen = await new Promise((resolver, rechazar) =>
+          lienzo.toBlob(blob => blob ? resolver(blob) : rechazar(new Error('No se pudo generar la página.')), 'image/jpeg', .92));
+        paginas.push(new Uint8Array(await imagen.arrayBuffer()));
+      }
+      nuevaPagina();
+      for (const fila of filas) {
+        const columnas = [
+          dividirTexto(contexto, fila.id, 68),
+          dividirTexto(contexto, fila.futuro, 180),
+          dividirTexto(contexto, fila.noticia, 258)
+        ];
+        for (let i = 0; i < Math.max(...columnas.map(c => c.length)); i++) {
+          if (y > 790) {
+            await cerrarPagina();
+            nuevaPagina();
+          }
+          for (let c = 0; c < columnas.length; c++) {
+            contexto.fillText(columnas[c][i] || '', [36, 110, 300][c], y);
+          }
+          y += 16;
+        }
+        y += 7;
+      }
+      await cerrarPagina();
+      const codificador = new TextEncoder();
+      const partes = [];
+      const posiciones = [0];
+      let longitud = 0;
+      function agregar(valor) {
+        const bytes = typeof valor === 'string' ? codificador.encode(valor) : valor;
+        partes.push(bytes);
+        longitud += bytes.byteLength;
+      }
+      function objeto(numero, contenido) {
+        posiciones[numero] = longitud;
+        agregar(numero + ' 0 obj\n');
+        for (const parte of contenido) agregar(parte);
+        agregar('\nendobj\n');
+      }
+      agregar('%PDF-1.4\n');
+      objeto(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
+      const hijos = paginas.map((_, i) => (3 + i * 3) + ' 0 R').join(' ');
+      objeto(2, ['<< /Type /Pages /Kids [' + hijos + '] /Count ' + paginas.length + ' >>']);
+      paginas.forEach((imagen, i) => {
+        const numero = 3 + i * 3;
+        objeto(numero, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im ' +
+          (numero + 1) + ' 0 R >> >> /Contents ' + (numero + 2) + ' 0 R >>']);
+        objeto(numero + 1, ['<< /Type /XObject /Subtype /Image /Width 1190 /Height 1684 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
+          imagen.byteLength + ' >>\nstream\n', imagen, '\nendstream']);
+        const dibujo = 'q\n595 0 0 842 0 0 cm\n/Im Do\nQ\n';
+        objeto(numero + 2, ['<< /Length ' + dibujo.length + ' >>\nstream\n', dibujo, 'endstream']);
+      });
+      const inicio = longitud;
+      agregar('xref\n0 ' + posiciones.length + '\n0000000000 65535 f \n');
+      for (let i = 1; i < posiciones.length; i++) {
+        agregar(String(posiciones[i]).padStart(10, '0') + ' 00000 n \n');
+      }
+      agregar('trailer\n<< /Size ' + posiciones.length + ' /Root 1 0 R >>\nstartxref\n' + inicio + '\n%%EOF');
+      return new Blob(partes, { type: 'application/pdf' });
+    }
+
+    function escaparXml(valor) {
+      return String(valor ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+    }
+
+    function crc32(bytes) {
+      let crc = 0xffffffff;
+      for (const byte of bytes) {
+        crc ^= byte;
+        for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    }
+
+    function cabeceraZip(tamano, campos) {
+      const bytes = new Uint8Array(tamano);
+      const vista = new DataView(bytes.buffer);
+      for (const [posicion, longitud, valor] of campos) {
+        if (longitud === 2) vista.setUint16(posicion, valor, true);
+        else vista.setUint32(posicion, valor, true);
+      }
+      return bytes;
+    }
+
+    function crearZip(archivos) {
+      const codificador = new TextEncoder();
+      const partes = [];
+      const directorio = [];
+      let posicion = 0;
+      let tamanoDirectorio = 0;
+      for (const [ruta, contenido] of archivos) {
+        const nombre = codificador.encode(ruta);
+        const datos = codificador.encode(contenido);
+        const crc = crc32(datos);
+        const local = cabeceraZip(30, [[0,4,0x04034b50],[4,2,20],[6,2,0x800],[12,2,0x21],
+          [14,4,crc],[18,4,datos.length],[22,4,datos.length],[26,2,nombre.length]]);
+        const central = cabeceraZip(46, [[0,4,0x02014b50],[4,2,20],[6,2,20],[8,2,0x800],[14,2,0x21],
+          [16,4,crc],[20,4,datos.length],[24,4,datos.length],[28,2,nombre.length],[42,4,posicion]]);
+        partes.push(local, nombre, datos);
+        directorio.push(central, nombre);
+        posicion += local.length + nombre.length + datos.length;
+        tamanoDirectorio += central.length + nombre.length;
+      }
+      const fin = cabeceraZip(22, [[0,4,0x06054b50],[8,2,archivos.length],[10,2,archivos.length],
+        [12,4,tamanoDirectorio],[16,4,posicion]]);
+      return new Blob([...partes, ...directorio, fin], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+    }
+
+    function crearExcel(filas) {
+      const datos = [['ID', 'Futuro', 'Noticia'], ...filas.map(f => [f.id, f.futuro, f.noticia])];
+      const filasXml = datos.map((fila, i) => '<row r="' + (i + 1) + '">' +
+        fila.map((valor, c) => '<c r="' + String.fromCharCode(65 + c) + (i + 1) +
+          '" t="inlineStr"><is><t xml:space="preserve">' + escaparXml(valor) + '</t></is></c>').join('') +
+        '</row>').join('');
+      return crearZip([
+        ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+        ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+        ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Reporte" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+        ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+        ['xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + filasXml + '</sheetData></worksheet>']
+      ]);
+    }
+
+    async function exportar(formato) {
+      if (!filasReporte.length) return;
+      const filas = [...filasReporte];
+      for (const boton of botones) boton.disabled = true;
+      mostrar(estadoExportacion, 'Preparando archivo...');
+      try {
+        const archivo = formato === 'pdf' ? await crearPdf(filas)
+          : formato === 'html' ? crearHtml(filas) : crearExcel(filas);
+        descargar(archivo, 'reporte-futuro-noticias.' + (formato === 'excel' ? 'xlsx' : formato));
+        mostrar(estadoExportacion, 'Archivo preparado para descargar.');
+      } catch (error) {
+        mostrar(estadoExportacion, 'Error técnico al generar el archivo. Intente de nuevo.', true);
+      } finally {
+        for (const boton of botones) boton.disabled = filasReporte.length === 0;
+      }
+    }
+
+    buscar.addEventListener('input', dibujarOpciones);
+    futuro.addEventListener('change', cargarReporte);
+    for (const boton of botones) boton.addEventListener('click', () => exportar(boton.id));
+
+    async function iniciar() {
+      try {
+        if (!globalThis.supabase?.createClient) {
+          mostrar(estado, 'Error técnico: no se pudo cargar la biblioteca de Supabase.', true);
+          return;
+        }
+        conexion = supabase.createClient(
+          'https://xobtqnissudifwaobmuy.supabase.co',
+          'sb_publishable_KJhe_vNUDKb6wDkKsq2yYg_flEyT8DJ'
+        );
+        const [listaFuturos, listaNoticias] = await Promise.all([
+          leerTodos('futuro', 'id, nombre'),
+          leerTodos('noticias', 'id, nombre')
+        ]);
+        futuros = listaFuturos.sort((a, b) => String(a.nombre ?? '').localeCompare(String(b.nombre ?? ''), 'es'));
+        nombresNoticias = new Map(listaNoticias.map(dato => [String(dato.id), dato.nombre]));
+        dibujarOpciones();
+        if (!futuros.length) mostrar(estado, 'No hay registros');
+        buscar.disabled = futuro.disabled = futuros.length === 0;
+      } catch (error) {
+        mostrar(estado, errorTecnico(error), true);
+      }
+    }
+    iniciar();
+  </script>
+</body>
+</html>
